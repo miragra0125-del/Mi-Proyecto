@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disponibilidad Docente</title>
+  <style>
+    :root {
+      --primary:#234b70; --primary-light:#eaf2fa; --background:#f4f7fb;
+      --border:#dce3eb; --text:#263445; --muted:#66758a; --available:#d9f3e5;
+      --available-text:#176b43; --unavailable:#ffe2e0; --unavailable-text:#a52b2b;
+      --white:#fff;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--background);color:var(--text);line-height:1.5}
+    header{background:var(--primary);color:#fff;padding:30px 20px;text-align:center}
+    header h1{margin:0 0 8px;font-size:clamp(24px,4vw,34px)}
+    header p{margin:0;color:#e0eaf4}
+    main{width:min(1100px,94%);margin:30px auto}
+    .card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:26px;margin-bottom:22px;box-shadow:0 4px 14px rgba(30,55,80,.05)}
+    h2{color:var(--primary);font-size:21px;margin:0 0 8px}
+    .description{color:var(--muted);font-size:14px;margin:0 0 22px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+    .field{display:flex;flex-direction:column;gap:7px}
+    .field.full{grid-column:1/-1}
+    label{font-weight:600;font-size:14px}
+    input[type=text],input[type=email],textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--text);background:white}
+    input:focus,textarea:focus{outline:2px solid #9bbfe0;border-color:var(--primary)}
+    textarea{min-height:95px;resize:vertical}
+    .table-wrapper{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+    table{width:100%;min-width:650px;border-collapse:collapse;text-align:center}
+    th,td{padding:12px 8px;border-bottom:1px solid var(--border);border-right:1px solid var(--border)}
+    th{background:var(--primary-light);color:var(--primary);font-size:13px}
+    td:first-child{font-weight:600;font-size:13px;white-space:nowrap;background:#fafbfd}
+    tr:last-child td{border-bottom:none}
+    th:last-child,td:last-child{border-right:none}
+    .slot{width:100%;min-height:42px;border:1px solid var(--border);border-radius:7px;background:white;color:var(--muted);cursor:pointer;font-size:12px;font-weight:600;transition:background .15s,border-color .15s}
+    .slot:hover{border-color:var(--primary)}
+    .slot.available{background:var(--available);color:var(--available-text);border-color:#a9ddbf}
+    .slot.unavailable{background:var(--unavailable);color:var(--unavailable-text);border-color:#f2b9b5}
+    .slot:focus-visible{outline:3px solid #8bb9e2;outline-offset:2px}
+    .legend{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0;font-size:13px;color:var(--muted)}
+    .legend span{display:inline-flex;align-items:center;gap:7px}
+    .dot{width:13px;height:13px;display:inline-block;border-radius:3px}
+    .dot.available{background:var(--available);border:1px solid #a9ddbf}
+    .dot.unavailable{background:var(--unavailable);border:1px solid #f2b9b5}
+    .dot.empty{background:white;border:1px solid var(--border)}
+    .table-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .small-button{border:1px solid var(--border);background:white;padding:9px 13px;border-radius:7px;cursor:pointer;font-weight:600;color:var(--primary)}
+    .small-button:hover{background:var(--primary-light)}
+    .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+    .check-option{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-weight:normal}
+    .check-option:hover{background:var(--primary-light)}
+    .check-option input{width:17px;height:17px;accent-color:var(--primary)}
+    .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;margin-top:25px}
+    .button{padding:13px 22px;border-radius:8px;border:1px solid transparent;font-size:15px;font-weight:700;cursor:pointer}
+    .button.primary{background:var(--primary);color:white}
+    .button.primary:hover{background:#193954}
+    .button.secondary{background:white;border-color:var(--border);color:var(--text)}
+    .button:disabled{opacity:.65;cursor:wait}
+    #feedback{display:none;padding:16px;border-radius:8px;margin-top:20px;overflow-wrap:anywhere;white-space:pre-line}
+    #feedback.success{display:block;background:var(--available);color:var(--available-text)}
+    #feedback.error{display:block;background:var(--unavailable);color:var(--unavailable-text)}
+    #feedback h3{margin:0 0 10px}
+    footer{text-align:center;padding:20px;color:var(--muted);font-size:13px}
+    .required-note{font-size:12px;color:var(--muted);margin-top:12px}
+    @media(max-width:650px){header{padding:25px 16px}main{width:96%;margin:16px auto}.card{padding:18px 14px}.form-grid,.checks{grid-template-columns:1fr}.field.full{grid-column:auto}.actions .button{width:100%}.table-actions button{flex:1}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Disponibilidad Docente</h1>
+    <p>Formulario de disponibilidad e incompatibilidades horarias</p>
+  </header>
+  <main>
+    <form id="availabilityForm">
+      <section class="card">
+        <h2>1. Información del docente</h2>
+        <p class="description">Completa tus datos para organizar el horario académico.</p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="name">Nombre completo *</label>
+            <input type="text" id="name" name="name" placeholder="Ej. María González" autocomplete="name" required maxlength="120">
+          </div>
+          <div class="field">
+            <label for="email">Correo institucional *</label>
+            <input type="email" id="email" name="email" placeholder="nombre@institucion.edu" autocomplete="email" required maxlength="200">
+          </div>
+          <div class="field full">
+            <label for="subjects">Materias que dicta *</label>
+            <input type="text" id="subjects" name="subjects" placeholder="Ej. Matemáticas, Física, Química" required maxlength="300">
+            <small>Separa las materias con comas.</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Disponibilidad horaria</h2>
+        <p class="description">Haz clic en cada bloque para alternar entre disponible, incompatible y sin indicar. La jornada termina a las 2:00 p. m.</p>
+        <div class="legend">
+          <span><i class="dot available"></i>Disponible</span>
+          <span><i class="dot unavailable"></i>Incompatible</span>
+          <span><i class="dot empty"></i>Sin indicar</span>
+        </div>
+        <div class="table-wrapper">
+          <table id="scheduleTable">
+            <thead><tr>
+              <th scope="col">Bloque horario</th><th scope="col">Lunes</th><th scope="col">Martes</th>
+              <th scope="col">Miércoles</th><th scope="col">Jueves</th><th scope="col">Viernes</th>
+            </tr></thead>
+            <tbody id="scheduleBody"></tbody>
+          </table>
+        </div>
+        <div class="table-actions">
+          <button type="button" class="small-button" id="markAll">Marcar todo disponible</button>
+          <button type="button" class="small-button" id="clearAll">Limpiar tabla</button>
+        </div>
+        <p class="required-note">* Marca al menos un bloque disponible. Los bloques que no indiques quedarán como “sin indicar”.</p>
+      </section>
+
+      <section class="card">
+        <h2>3. Requerimientos especiales</h2>
+        <p class="description">Selecciona los recursos que necesitas para tus clases.</p>
+        <div class="checks">
+          <label class="check-option"><input type="checkbox" name="resources" value="Laboratorio">Laboratorio</label>
+          <label class="check-option"><input type="checkbox" name="resources" value="Proyector">Proyector</label>
+          <label class="check-option"><input type="checkbox" name="resources" value="Computadora">Computadora</label>
+          <label class="check-option"><input type="checkbox" name="resources" value="Aula especial">Aula especial</label>
+          <label class="check-option"><input type="checkbox" name="resources" value="Equipo de sonido">Equipo de sonido</label>
+          <label class="check-option"><input type="checkbox" name="resources" value="Otro" id="otherResource">Otro recurso</label>
+        </div>
+        <div class="field" style="margin-top:18px">
+          <label for="otherDetails">Especificaciones adicionales</label>
+          <textarea id="otherDetails" name="otherDetails" maxlength="1500" placeholder="Describe otros recursos o necesidades especiales..."></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. Observaciones</h2>
+        <p class="description">Indica cualquier información adicional que debamos considerar.</p>
+        <div class="field">
+          <label for="comments">Comentarios adicionales</label>
+          <textarea id="comments" name="comments" maxlength="2000" placeholder="Escribe aquí tus observaciones..."></textarea>
+        </div>
+        <div class="actions">
+          <button type="reset" class="button secondary" id="resetButton">Limpiar formulario</button>
+          <button type="submit" class="button primary">Revisar y enviar</button>
+        </div>
+        <div id="feedback" role="status" aria-live="polite"></div>
+      </section>
+    </form>
+  </main>
+  <footer>Sistema de recolección de disponibilidad docente</footer>
+
+  <script>
+    const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+    const timeBlocks = [
+      {start:7,end:8},{start:8,end:9},{start:9,end:10},{start:10,end:11},
+      {start:11,end:12},{start:12,end:13},{start:13,end:14}
+    ];
+    const states = ["empty","available","unavailable"];
+    const stateLabels = {empty:"Sin indicar",available:"Disponible",unavailable:"Incompatible"};
+    const scheduleBody = document.getElementById("scheduleBody");
+    const feedback = document.getElementById("feedback");
+    const form = document.getElementById("availabilityForm");
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    function formatTime(hour) {
+      const period = hour < 12 ? "AM" : "PM";
+      return `${hour % 12 || 12}:00 ${period}`;
+    }
+
+    timeBlocks.forEach((block, blockIndex) => {
+      const row = document.createElement("tr");
+      const timeCell = document.createElement("td");
+      timeCell.textContent = `${formatTime(block.start)} - ${formatTime(block.end)}`;
+      row.appendChild(timeCell);
+
+      days.forEach((day, dayIndex) => {
+        const cell = document.createElement("td");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "slot";
+        button.textContent = "—";
+        button.dataset.day = day;
+        button.dataset.dayIndex = dayIndex;
+        button.dataset.blockIndex = blockIndex;
+        button.dataset.state = "empty";
+        button.setAttribute("aria-pressed","false");
+        updateAccessibleLabel(button);
+        button.addEventListener("click", () => {
+          const currentIndex = states.indexOf(button.dataset.state);
+          setButtonState(button, states[(currentIndex + 1) % states.length]);
+          hideFeedback();
+        });
+        cell.appendChild(button);
+        row.appendChild(cell);
+      });
+      scheduleBody.appendChild(row);
+    });
+
+    function updateAccessibleLabel(button) {
+      const block = timeBlocks[Number(button.dataset.blockIndex)];
+      button.setAttribute("aria-label",
+        `${button.dataset.day}, ${formatTime(block.start)} a ${formatTime(block.end)}: ${stateLabels[button.dataset.state]}`);
+    }
+
+    function setButtonState(button, state) {
+      button.dataset.state = state;
+      button.classList.remove("available","unavailable");
+      if (state !== "empty") button.classList.add(state);
+      button.textContent = state === "available" ? "Disponible" :
+        state === "unavailable" ? "Incompatible" : "—";
+      button.setAttribute("aria-pressed", state !== "empty" ? "true" : "false");
+      updateAccessibleLabel(button);
+    }
+
+    document.getElementById("markAll").addEventListener("click", () => {
+      document.querySelectorAll(".slot").forEach(button => setButtonState(button,"available"));
+      hideFeedback();
+    });
+
+    document.getElementById("clearAll").addEventListener("click", () => {
+      document.querySelectorAll(".slot").forEach(button => setButtonState(button,"empty"));
+      hideFeedback();
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      hideFeedback();
+      if (!form.reportValidity()) return;
+
+      const docente = document.getElementById("name").value.trim();
+      const correo = document.getElementById("email").value.trim();
+      const materiasRaw = document.getElementById("subjects").value.trim();
+      if (!docente || !correo || !materiasRaw) {
+        showError("Completa todos los campos obligatorios.");
+        return;
+      }
+
+      const disponibilidad = [];
+      const incompatibilidades = [];
+      const sinIndicar = [];
+
+      document.querySelectorAll(".slot").forEach(button => {
+        const record = {
+          dia: button.dataset.day,
+          bloque: Number(button.dataset.blockIndex),
+          estado: button.dataset.state
+        };
+        if (record.estado === "available") disponibilidad.push(record);
+        else if (record.estado === "unavailable") incompatibilidades.push(record);
+        else sinIndicar.push(record);
+      });
+
+      if (!disponibilidad.length) {
+        showError("Marca al menos un bloque como disponible antes de enviar.");
+        return;
+      }
+
+      const materias = materiasRaw.split(",").map(s => s.trim()).filter(Boolean);
+      if (!materias.length) {
+        showError("Escribe al menos una materia.");
+        return;
+      }
+
+      const recursos = Array.from(document.querySelectorAll('input[name="resources"]:checked'))
+        .map(input => input.value);
+
+      const data = {
+        docente,
+        correo,
+        materias,
+        disponibilidad: disponibilidad.map(formatRecord),
+        incompatibilidades: incompatibilidades.map(formatRecord),
+        bloquesSinIndicar: sinIndicar.length,
+        recursos,
+        detallesRecursos: document.getElementById("otherDetails").value.trim(),
+        observaciones: document.getElementById("comments").value.trim()
+      };
+
+      const summary = [
+        `Docente: ${data.docente}`,
+        `Correo: ${data.correo}`,
+        `Materias: ${data.materias.join(", ")}`,
+        `Bloques disponibles: ${data.disponibilidad.length}`,
+        `Incompatibilidades: ${data.incompatibilidades.length}`,
+        `Bloques sin indicar: ${data.bloquesSinIndicar}`,
+        `Recursos: ${data.recursos.join(", ") || "Ninguno"}`,
+        `¿Confirmas que los datos son correctos?`
+      ].join("\n");
+
+      if (!window.confirm("REVISA TU INFORMACIÓN\n\n" + summary)) return;
+
+      if (typeof google === "undefined" || !google.script || !google.script.run) {
+        showError("Abre el formulario desde la URL de la aplicación web de Google Apps Script para poder guardar los datos.");
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = "Guardando...";
+
+      google.script.run
+        .withSuccessHandler(response => {
+          submitButton.disabled = false;
+          submitButton.textContent = "Revisar y enviar";
+          if (response && response.success) {
+            showSuccess(response.message || "¡Disponibilidad guardada correctamente!");
+            form.reset();
+            document.querySelectorAll(".slot").forEach(button => setButtonState(button,"empty"));
+          } else {
+            showError("No se pudo confirmar el registro. Inténtalo nuevamente.");
+          }
+        })
+        .withFailureHandler(error => {
+          submitButton.disabled = false;
+          submitButton.textContent = "Revisar y enviar";
+          showError("Ocurrió un error al guardar los datos. Inténtalo nuevamente.");
+          console.error(error);
+        })
+        .saveAvailability(data);
+    });
+
+    function formatRecord(record) {
+      const block = timeBlocks[record.bloque];
+      return {dia:record.dia, horario:`${formatTime(block.start)} - ${formatTime(block.end)}`};
+    }
+
+    function showError(message) {
+      feedback.className = "error";
+      feedback.textContent = message;
+      feedback.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+
+    function showSuccess(message) {
+      feedback.className = "success";
+      feedback.textContent = message;
+      feedback.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+
+    function hideFeedback() {
+      feedback.className = "";
+      feedback.textContent = "";
+    }
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      setTimeout(() => {
+        document.querySelectorAll(".slot").forEach(button => setButtonState(button,"empty"));
+        hideFeedback();
+      },0);
+    });
+  </script>
+</body>
+</html>
